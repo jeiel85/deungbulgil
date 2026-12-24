@@ -93,8 +93,6 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() { sound.release(); super.onDestroy() }
 }
 
-private val WORDS = listOf("어두운 곳이 하나도 남지 않았어요.", "하나씩 밝히면 돼요.", "서로 눈부시지 않게, 딱 좋은 자리예요.", "오늘 밤은 환하게 쉬어요.", "작은 불빛이 멀리까지 닿았어요.")
-
 private class Fly(var at: Offset, val speed: Offset, var life: Float, val size: Float, val beat: Float)
 
 @Composable
@@ -174,7 +172,7 @@ private fun Play(lamps: Lamps, sound: Sound, soundOn: Boolean, setSound: () -> U
         AnimatedVisibility(finished, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).fillMaxWidth(if (wide) .42f else 1f), enter = slideInVertically { it / 2 } + fadeIn()) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
                 Text("등불 ${lamps.cells.size}개로\n마당이 환해졌어요", color = night.ink, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
-                Text(WORDS[y.number % WORDS.size], Modifier.padding(top = 8.dp, bottom = 20.dp), color = night.ink, fontSize = 16.sp)
+                Spacer(Modifier.height(20.dp))
                 Button(next, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(night.ink, night.ground)) { Text("다음 마당으로", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
             }
         }
