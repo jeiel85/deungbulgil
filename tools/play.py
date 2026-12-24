@@ -27,9 +27,24 @@ def screen(tries=3):
     return screen(tries - 1)
 def drag(a, b, ms=260): sh(f"input swipe {int(a[0])} {int(a[1])} {int(b[0])} {int(b[1])} {ms}"); time.sleep(.5)
 def tap(p): sh(f"input tap {int(p[0])} {int(p[1])}"); time.sleep(.7)
+def board(): return adb("exec-out", "screencap", raw=True)[16 + 300 * 1080 * 4:16 + 1900 * 1080 * 4]  # the pixels of the middle of the screen
+def shown(before, what, wait=10):
+    """What the save says must also be what the screen shows: waits until the middle of the screen is no longer [before]."""
+    began = time.time()
+    while board() == before and time.time() - began < wait: time.sleep(.2)
+    took = time.time() - began; check(took < wait, f"{what}: on the screen {took:.1f}s after the save")
 def check(ok, what):
     print("ok" if ok else "FAILED", what, flush=True)
     if not ok: shot("failed"); raise SystemExit(what)
+BULB = "한 번 도와주기"; W = 1080; bar, gap = 60 * D, 20 * D; top, low = 128, 63
+def measure(xml):
+    """Where things are is taken from the game's own screen: the bars of the emulator are not always there, and then everything lies a little lower."""
+    global top, low, H, bulb, again
+    b = re.search(rf'content-desc="{BULB}"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml); t = re.search(r'text="\d+번째 [^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml)
+    if b and t and abs((int(b[1]) + int(b[3])) / 2 - (W - 40 * D)) < 4:
+        low = round(2400 - 30 * D - (int(b[2]) + int(b[4])) / 2); top = round((int(t[2]) + int(t[4])) / 2 - 30 * D)
+    H = 2400 - top - low; bulb = (W - 16 * D - 24 * D, 2400 - low - 30 * D); again = (bulb[0] - 48 * D, bulb[1])
+    print("bars", top, low, flush=True)
 def start(yard=None):
     sh(f"am force-stop {PKG}")
     if yard:
@@ -38,16 +53,12 @@ def start(yard=None):
     sh(f"am start -W -n {PKG}/com.jeiel85.deungbulgil.ui.MainActivity"); began = time.time()
     while "번째 마당" not in screen():
         if time.time() - began > 40: check(False, "the game came up")
-    time.sleep(1)
+    time.sleep(1); measure(screen())
 
 adb("install", "-r", DEBUG)
 sh("settings put global hide_error_dialogs 1")  # dialogs about other apps of the emulator would cover the game
 sh("cmd overlay enable com.android.internal.systemui.navbar.gestural || true"); time.sleep(3)
 start()
-frame = sh("dumpsys window displays")
-top = max([int(x) for x in re.findall(r"type=statusBars[^\n]*?frame=\[0,0\]\[1080,(\d+)\]", frame)] or [128]); low = 63
-H = 2400 - top - low; bar, gap = 60 * D, 20 * D
-bulb = (1080 - 16 * D - 24 * D, 2400 - low - 30 * D); again = (bulb[0] - 48 * D, bulb[1])
 
 def centre(i, w=5, h=5):
     """Where cell [i] is: the same arithmetic as the screen's."""
@@ -56,8 +67,9 @@ def centre(i, w=5, h=5):
     return (x0 + x1) / 2 - w * c / 2 + (i % w + .5) * c, top + (y0 + y1) / 2 - h * c / 2 + (i // w + .5) * c
 
 shot("1-start")
+empty = board()
 first = next((i for i in range(25) if (tap(centre(i)), lamps() == [i])[1]), None)
-check(first is not None, "a tap put a lantern on a free cell")
+check(first is not None, "a tap put a lantern on a free cell"); shown(empty, "the lantern and its light")
 shot("2-one-lantern"); tap(centre(first)); check(lamps() == [], "a second tap took it away")
 tap(centre(first)); tap(again); check(lamps() == [], "all lanterns were taken back")
 tap(bulb); tap(bulb); before = lamps(); check(len(before) == 2, "help put two lanterns")
