@@ -14,6 +14,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -78,7 +80,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(hour) { (if (hour.ground.luminance() < .4f) SystemBarStyle.dark(0) else SystemBarStyle.light(0, 0)).let { enableEdgeToEdge(it, it) } }
             MaterialTheme(lightColorScheme(primary = hour.ink, surface = hour.ground, onSurface = hour.ink)) {
                 Box(Modifier.fillMaxSize().background(hour.ground)) {
-                    if (album) Album(number - 1, hour) { album = false }
+                    if (album) Album(if (lamps.done) number else number - 1, hour) { album = false }
                     else key(number) {
                         Play(lamps, sound, on, { on = !on; sp.edit { putBoolean("sound", on) } }, { sp.edit { putString("log", it) } }, { album = true }) {
                             sp.edit { putInt("yard", number + 1); putString("log", "") }; number++
@@ -119,7 +121,7 @@ private fun Play(lamps: Lamps, sound: Sound, soundOn: Boolean, setSound: () -> U
         val px = LocalDensity.current.density
         val w = constraints.maxWidth.toFloat(); val h = constraints.maxHeight.toFloat()
         val wide = w > h; val bar = 60 * px; val gap = 20 * px
-        val area = if (wide) Rect(gap, bar, w * .58f, h - gap) else Rect(gap, bar + gap, w - gap, h - 210 * px)
+        val area = if (wide) Rect(gap, bar, w * .58f, h - bar) else Rect(gap, bar + gap, w - gap, h - 210 * px)
         // A split screen can be lower than the bars; the yard is then small, never of no size.
         val c = minOf(area.width / y.w, area.height / y.h, 110 * px).coerceAtLeast(6 * px)
         val origin = area.center - Offset(y.w * c / 2, y.h * c / 2)
@@ -170,7 +172,7 @@ private fun Play(lamps: Lamps, sound: Sound, soundOn: Boolean, setSound: () -> U
             Tool(Icons.Outlined.Lightbulb, "한 번 도와주기", night.ink) { val before = lamps.cells.size; if (lamps.hint()) changed(lamps.cells.size > before) }
         }
         AnimatedVisibility(finished, Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter).fillMaxWidth(if (wide) .42f else 1f), enter = slideInVertically { it / 2 } + fadeIn()) {
-            Column(Modifier.padding(24.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)) {
                 Text("등불 ${lamps.cells.size}개로\n마당이 환해졌어요", color = night.ink, fontSize = 30.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
                 Text(WORDS[y.number % WORDS.size], Modifier.padding(top = 8.dp, bottom = 20.dp), color = night.ink, fontSize = 16.sp)
                 Button(next, Modifier.widthIn(max = 360.dp).fillMaxWidth().height(56.dp), shape = RoundedCornerShape(28.dp), colors = ButtonDefaults.buttonColors(night.ink, night.ground)) { Text("다음 마당으로", fontSize = 17.sp, fontWeight = FontWeight.Bold) }
